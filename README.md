@@ -137,7 +137,7 @@ build / test のあるリポジトリでは、それらを実行する `verify` 
 
 ## 依存の更新 (Renovate)
 
-`.github/renovate.json` が参照する [dope-corp/.github の preset](https://github.com/dope-corp/.github/blob/main/renovate-preset.json) の設定で [Renovate](https://docs.renovatebot.com/) が、毎週月曜 9 時前 (Asia/Tokyo) の時間帯に、更新があれば PR を作ります。版の更新は、公開から 7 日たってから PR になります (pin、`lockFileMaintenance`、脆弱性の alert による更新を除く)。PR のタイトルは Conventional Commits にします。
+`.github/renovate.json` が参照する [dope-corp/.github の preset](https://github.com/dope-corp/.github/blob/main/renovate-preset.json) の設定で [Renovate](https://docs.renovatebot.com/) が、毎週月曜 9 時前 (Asia/Tokyo) の時間帯に、更新があれば PR を作ります。版の更新は、公開から 7 日たってから PR になります (pin、`lockFileMaintenance`、脆弱性の alert による更新を除く)。`lockFileMaintenance` では Renovate が版の公開日時を判定できないので、lock file を作り直すツールに 7 日の猶予を守らせます。mise は `mise.toml` の `minimum_release_age` が守ります。パッケージマネージャを足すときは、その設定で同じ猶予をかけます (npm なら `.npmrc` の `min-release-age=7`)。PR のタイトルは Conventional Commits にします。
 
 | 更新                                           | PR                                                   | merge                                                                        |
 | ---------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------- |
@@ -290,7 +290,7 @@ public リポジトリには LICENSE を置き、`.gitignore` に `!/LICENSE` �
 | 版の指定             | `.node-version` に major だけ (例: `26`) を書き、`.nvmrc` は作らない。Cloudflare のビルド等のツールもこのファイルを読む                                                                                                              |
 | mise                 | `mise.toml` の `[settings]` に `idiomatic_version_file_enable_tools = ["node"]` を足し、`.node-version` を読ませる。`mise lock` で `mise.lock` に node を足し、これらと同じ commit に含める (無いと CI の `mise install` が失敗する) |
 | `.gitignore`         | `!/.node-version` を足す                                                                                                                                                                                                             |
-| minor / patch の更新 | Renovate の `lockFileMaintenance` が `mise.lock` を再解決して、同じ major の最新に追従する。この更新には 7 日の猶予がかからない                                                                                                      |
+| minor / patch の更新 | Renovate の `lockFileMaintenance` が `mise.lock` を再解決して、同じ major の最新に追従する。`mise.toml` の `minimum_release_age` により、公開から 7 日未満の版は選ばない                                                             |
 | major の更新         | Renovate の nodenv manager が PR を作る。この PR は `mise.lock` を更新しないので、そのブランチで `mise lock` を実行して commit する                                                                                                  |
 | hook と `verify` job | eslint・typecheck 等の hook と `verify` job は [dope-corp/web-app](https://github.com/dope-corp/web-app) を参照実装にする                                                                                                            |
 
