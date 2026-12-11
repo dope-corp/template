@@ -20,7 +20,9 @@ repos:
         name: check toml (mise.lock)
         types: [text]
         files: (^|/)mise\.lock$
+      # 既定では staged の追加だけを見て、CI の mise run pre-commit では何も検査しないので、追加か変更かを問わず渡したファイルを検査する
       - id: check-added-large-files
+        args: [--enforce-all]
       # 派生リポジトリを macOS / Windows でも checkout できるようにする
       - id: check-case-conflict
       - id: check-illegal-windows-names
@@ -28,7 +30,9 @@ repos:
       - id: check-shebang-scripts-are-executable
       - id: check-symlinks
       - id: destroyed-symlinks
+      # 既定では merge・rebase の途中でしか検査せず、CI の mise run pre-commit と cherry-pick・stash pop の後では印が残っても通るので、常に検査する
       - id: check-merge-conflict
+        args: [--assume-in-merge]
       - id: mixed-line-ending
       # Free plan の private リポジトリは ruleset で main への push を止められないので、手元で止める
       - id: no-commit-to-branch
