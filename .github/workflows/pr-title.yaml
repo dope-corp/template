@@ -12,6 +12,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# job の name は required status check の名前 "<この job の name> / <本体の job の name>" になる。
+# 変えるときは ruleset と .github/jactionlint.yaml の required-checks も揃える
 jobs:
   pr-title:
     name: pr-title
