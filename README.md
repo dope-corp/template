@@ -116,7 +116,7 @@ jactionlint は `.github/jactionlint.yaml` の列挙と食い違う workflow を
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | 外部の action / reusable workflow を足す               | `forbidden-uses` の `allow` (org の Actions 許可設定の範囲で。reusable workflow は `<owner>/<repo>/.github/workflows/*` のようにパスまで書く) |
 | repository / organization の `vars` / `secrets` を足す | `config-variables` / `config-secrets`                                                                                                         |
-| ruleset の required checks                             | `required-checks` (別リポジトリの reusable workflow が報告する check は、jactionlint が中を確かめられないので書かない)                        |
+| ruleset の required checks                             | `required-checks`                                                                                                                             |
 
 ## CI
 
