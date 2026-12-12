@@ -53,7 +53,7 @@ flowchart LR
 2. GitHub の設定を行います。手順は「[GitHub リポジトリ設定](#github-リポジトリ設定)」にあります。
 3. clone して、下の「セットアップ」を行います。
 
-テンプレート側で後から変わった共通ファイルは `mise run template-diff` で比べて取り込みます (「[template との同期](#template-との同期)」)。
+テンプレート側で後から変わった共通ファイルは手で取り込みます (「[template との同期](#template-との同期)」)。
 
 ## セットアップ
 
@@ -278,7 +278,7 @@ public リポジトリには LICENSE を置き、`.gitignore` に `!/LICENSE` �
 
 ## template との同期
 
-テンプレートのファイルは作成時に写されるだけで、後からテンプレートに入った変更は届きません (dope-corp/.github が配る reusable workflow の本体・Renovate preset・雛形は、Renovate の更新 PR と organization の既定で届きます)。`mise run template-diff` で、[dope-corp/template](https://github.com/dope-corp/template) の main にあるファイルを手元と比べた差分を表示します。テンプレートに後から足されたファイルは `missing locally` と表示します。差分にはリポジトリ固有の変更も混ざるので、取り込むものは手で選びます。リポジトリごとに書き換える `README.md`・`.github/CODEOWNERS`・`mise.lock` は比べません。
+テンプレートのファイルは作成時に写されるだけで、後からテンプレートに入った変更は届きません (dope-corp/.github が配る reusable workflow の本体・Renovate preset・雛形は、Renovate の更新 PR と organization の既定で届きます)。それ以外の変更は、[dope-corp/template](https://github.com/dope-corp/template) の commit を見て手で取り込みます。
 
 ## 環境変数
 
@@ -312,11 +312,5 @@ README.md のタスク一覧を mise.toml から生成し直す
 - **Usage:** `pre-commit`
 
 全ファイルに pre-commit の hook を実行する (CI の prek job のうち online の検査を除く部分)
-
-## `template-diff`
-
-- **Usage:** `template-diff`
-
-共通ファイルを dope-corp/template の main と比べて差分を表示する
 <!-- /mise-tasks -->
 <!-- dprint-ignore-end -->
