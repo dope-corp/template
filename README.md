@@ -79,7 +79,7 @@ main を checkout したままの `git commit` は hook が止めるので、作
 | dprint の plugin                | `.config/dprint.json` の `url@sha256`                                                           |
 | workflow の `uses:`             | commit SHA (版はコメントで併記)                                                                 |
 
-CLI の更新 PR は `mise.lock` も、dprint の plugin の更新 PR は checksum も一緒に更新します。`mise.toml` の `[tools]` を手で変えたら、`mise lock` で `mise.lock` を追従させて同じ commit に含めます。`mise.lock` が古いと、手元と CI の `mise install` が失敗します。
+CLI の更新 PR は `mise.lock` も、dprint の plugin の更新 PR は checksum も一緒に更新します。ツールを手で足したり版を上げたりするときは、`mise latest <tool>` で公開から 7 日たった最新版を調べて `[tools]` に書き (mise は `mise.toml` に書いた版の公開日を検査しないため。公開日を取れないツールの版は絞り込まれないので、配布元で公開日を確かめる)、`mise lock` で `mise.lock` を追従させて同じ commit に含めます。`mise.lock` が古いと、手元と CI の `mise install` が失敗します。
 CI もローカルも同じ `mise.lock` からツールを解決するので、CI の検査をローカルで再現できます。
 
 `.gitignore` はホワイトリスト方式 (`*` ですべて無視し、`!` の行で許可したものだけを追跡する) です。新しいファイルを追跡するときは、末尾の「追跡しない」節より上に `!` の行を足します。ディレクトリは `!/src/` と `!/src/**` の両方を足します (git は無視したディレクトリの中を見ないので、`!/src/` だけでは中のファイルが追跡されず、`git status` にも出ません)。許可したディレクトリの下でも `.env*`・`*.local.toml` (`mise.local.toml`・`fnox.local.toml`)・`*.pem`・`*.key` は追跡しません。`.gitignore` は追跡済みのファイルには効かないので、既に commit したものは `git rm --cached <path>` で外します。
@@ -137,19 +137,21 @@ build / test のあるリポジトリでは、それらを実行する `verify` 
 
 ## 依存の更新 (Renovate)
 
-`.github/renovate.json` が参照する [dope-corp/.github の preset](https://github.com/dope-corp/.github/blob/main/renovate-preset.json) の設定で [Renovate](https://docs.renovatebot.com/) が、毎週月曜 9 時前 (Asia/Tokyo) の時間帯に、更新があれば PR を作ります。版の更新は、公開から 7 日たってから PR になります (pin、脆弱性の alert による更新を除く)。lock file を作り直す `lockFileMaintenance` は、Renovate が版の公開日時を判定できないので、preset では無効です。パッケージマネージャ自身が 7 日の猶予を守る manager (npm の `.npmrc` の `min-release-age=7`、bundler の Gemfile の `cooldown: 7` 等) だけで、dope-corp/.github の README の例に従って有効にします。手元で mise が版を選ぶときは `mise.toml` の `minimum_release_age` が 7 日の猶予を守ります。PR のタイトルは Conventional Commits にします。
+`.github/renovate.json` が参照する [dope-corp/.github の preset](https://github.com/dope-corp/.github/blob/main/renovate-preset.json) の設定で [Renovate](https://docs.renovatebot.com/) が、毎週月曜 9 時前 (Asia/Tokyo) の時間帯に、更新があれば PR を作ります。版の更新は、公開から 7 日たってから PR になります (pin、脆弱性の alert による更新、`mise.toml` の `[plugins]` の commit、dope-corp/.github の更新を除く)。lock file を作り直す `lockFileMaintenance` は、Renovate が版の公開日時を判定できないので、preset では無効です。パッケージマネージャ自身が 7 日の猶予を守る manager (npm の `.npmrc` の `min-release-age=7` 等) だけで、dope-corp/.github の README の例に従って有効にします。手元で mise が版を選ぶときは `mise.toml` の `minimum_release_age` が 7 日の猶予を守ります。PR のタイトルは Conventional Commits にします。
 
-| 更新                                           | PR                                                   | merge                                                                        |
-| ---------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------- |
-| minor / patch                                  | major 以外を `all non-major dependencies` にまとめる | PR の更新が minor / patch だけなら、CI が通れば Renovate が自動で merge する |
-| pin / digest (同じタグのまま SHA だけ変わる等) | 同上                                                 | 人手 (この更新が入った PR は自動で merge しない)                             |
-| lock file の作り直し (`lockFileMaintenance`)   | 単独 (有効にした manager だけ)                       | CI が通れば自動で merge する                                                 |
-| `mise.toml` の `[plugins]` の commit           | 単独 (Dependency Dashboard で承認してから PR になる) | 人手 (plugin の差分を読んでから merge する)                                  |
-| major                                          | 原則として依存ごと                                   | 人手でレビューする                                                           |
+| 更新                                                    | PR                                                   | merge                                                                        |
+| ------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------- |
+| minor / patch                                           | major 以外を `all non-major dependencies` にまとめる | PR の更新が minor / patch だけなら、CI が通れば Renovate が自動で merge する |
+| pin / digest (同じタグのまま SHA だけ変わる等)          | 同上                                                 | 人手 (この更新が入った PR は自動で merge しない)                             |
+| Node.js の minor / patch (`mise.toml`・`.node-version`) | Node.js の更新だけを 1 つにまとめる                  | CI が通れば自動で merge する                                                 |
+| lock file の作り直し (`lockFileMaintenance`)            | 単独 (有効にした manager だけ)                       | CI が通れば自動で merge する                                                 |
+| `mise.toml` の `[plugins]` の commit                    | 単独 (Dependency Dashboard で承認してから PR になる) | 人手 (plugin の差分を読んでから merge する)                                  |
+| 脆弱性の alert による更新                               | 依存ごと (月曜の時間帯と公開から 7 日を待たない)     | 人手                                                                         |
+| major                                                   | 原則として依存ごと                                   | 人手でレビューする                                                           |
 
-リポジトリ固有の設定 (特定の依存の除外や group 等) は、`.github/renovate.json` の `extends` の後に足します。dope-corp/.github の新しい版は、Renovate が `extends` の tag と workflow の参照を更新する PR を作ります (公開から 7 日を待たない)。
+リポジトリ固有の設定 (特定の依存の除外や group 等) は、`.github/renovate.json` の `extends` の後に足します。dope-corp/.github の新しい版は、Renovate が `extends` の tag と workflow の参照を更新する PR を作ります。
 
-merge は Renovate 自身が全 status check の成功を確かめてから行います (`platformAutomerge: false`)。GitHub の auto-merge に任せると、required status check の無い private リポジトリでは CI を待たずに merge されるためです。そのぶん merge は Renovate の次の実行まで遅れます。public リポジトリで GitHub の auto-merge に切り替えるときは、ruleset で required status check を設定し、リポジトリの Allow auto-merge を有効にしてから `platformAutomerge` の行を消します。
+merge は Renovate 自身が全 status check の成功を確かめてから行います (`platformAutomerge: false`)。GitHub の auto-merge に任せると、required status check の無い private リポジトリでは CI を待たずに merge されるためです。そのぶん merge は Renovate の次の実行まで遅れます。public リポジトリで GitHub の auto-merge に切り替えるときは、ruleset で required status check を設定し、リポジトリの Allow auto-merge を有効にしてから、`.github/renovate.json` に `"platformAutomerge": true` を足して preset の設定を上書きします。
 
 ## Claude Code
 
@@ -286,14 +288,14 @@ public リポジトリには LICENSE を置き、`.gitignore` に `!/LICENSE` �
 
 ## Node.js を使う場合
 
-| 項目                 | 内容                                                                                                                                                                                                                                                                                                                                            |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 版の指定             | `mise.toml` の `[tools]` に exact version で書き (例: `node = { version = "26.14.0", minimum_release_age = "8d" }`)、Cloudflare のビルド等のツールが読む `.node-version` にも同じ版を書く。`.nvmrc` は作らない。`minimum_release_age` を 1 日長くするのは、Node.js の公開日が日付だけで、手元で版を選ぶときの 7 日の判定が最大 1 日短くなるため |
-| mise                 | `mise lock` で `mise.lock` に node を足し、`mise.toml` と同じ commit に含める (無いと CI の `mise install` が失敗する)                                                                                                                                                                                                                          |
-| `.gitignore`         | `!/.node-version` を足す                                                                                                                                                                                                                                                                                                                        |
-| 版の更新             | Renovate が公開から 7 日たった版へ、`mise.toml` と `.node-version` を同じ PR で更新する。CI では、`.node-version` が CI で検証する Node.js の版と同じことを確かめる                                                                                                                                                                             |
-| npm の lock file     | `.npmrc` に `min-release-age=7` を書き、npm 自身に 7 日の猶予を守らせる。lock file maintenance を使うときは [dope-corp/.github](https://github.com/dope-corp/.github) の README の Renovate preset の例に従う                                                                                                                                   |
-| hook と `verify` job | eslint・typecheck 等の hook と `verify` job は [dope-corp/web-app](https://github.com/dope-corp/web-app) を参照実装にする                                                                                                                                                                                                                       |
+| 項目                 | 内容                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 版の指定             | `mise.toml` の `[tools]` に exact version で書き (例: `node = { version = "26.14.0", minimum_release_age = "8d" }`)、`.nvmrc` は作らない。`minimum_release_age` を 1 日長くするのは、Node.js の公開日が日付だけで、手元で版を選ぶときの 7 日の判定が最大 1 日短くなるため。初めて足すときは、この設定がまだ無いので `mise latest --minimum-release-age 8d node@<major>` で版を選ぶ |
+| mise                 | `mise lock` で `mise.lock` に node を足し、`mise.toml` と同じ commit に含める (無いと CI の `mise install` が失敗する)                                                                                                                                                                                                                                                             |
+| `.node-version`      | Cloudflare のビルド等、このファイルを読むツールを使うときだけ、`mise.toml` と同じ版を書いて置き、`.gitignore` に `!/.node-version` を足す。食い違うと CI が検証していない版でビルドされるので、`verify` job で一致を確かめ (web-app の `ci.yaml` の `Check .node-version`)、`on.pull_request.paths` を絞るなら `.node-version` も入れる                                            |
+| 版の更新             | Renovate が公開から 7 日たった版へ、`mise.toml`・`mise.lock`・`.node-version` を同じ PR で更新する                                                                                                                                                                                                                                                                                 |
+| npm の lock file     | `.npmrc` に `min-release-age=7` を書いて `.gitignore` に `!/.npmrc` を足し、npm 自身に 7 日の猶予を守らせる (npm 11.10 以上で効く)。lock file maintenance を使うときは [dope-corp/.github](https://github.com/dope-corp/.github) の README の Renovate preset の例に従う                                                                                                           |
+| hook と `verify` job | eslint・typecheck 等の hook と `verify` job は [dope-corp/web-app](https://github.com/dope-corp/web-app) を参照実装にする                                                                                                                                                                                                                                                          |
 
 ## タスク
 
