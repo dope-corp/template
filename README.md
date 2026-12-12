@@ -71,13 +71,15 @@ main を checkout したままの `git commit` は hook が止めるので、作
 
 版はすべて固定し、[Renovate](#依存の更新-renovate) が更新の PR を作ります。
 
-| 対象                            | 固定する場所                                                                                    |
-| ------------------------------- | ----------------------------------------------------------------------------------------------- |
-| CLI (prek・dprint・gitleaks 等) | `mise.toml` の `[tools]` に exact version、`mise.lock` にプラットフォームごとの URL と checksum |
-| commitlint とその設定パッケージ | `.pre-commit-config.yaml` の `additional_dependencies`                                          |
-| hook の取得元                   | `.pre-commit-config.yaml` の `rev`                                                              |
-| dprint の plugin                | `.config/dprint.json` の `url@sha256`                                                           |
-| workflow の `uses:`             | commit SHA (版はコメントで併記)                                                                 |
+| 対象                            | 固定する場所                                                                                              |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| CLI (prek・dprint・gitleaks 等) | `mise.toml` の `[tools]` に exact version、`mise.lock` にプラットフォームごとの URL と checksum           |
+| commitlint とその設定パッケージ | `.pre-commit-config.yaml` の `additional_dependencies`                                                    |
+| commitlint を動かす Node.js     | `.pre-commit-config.yaml` の `language_version` (`# renovate: depName=node` を付ける)                     |
+| hook の取得元                   | `.pre-commit-config.yaml` の `rev`                                                                        |
+| dprint の plugin                | `.config/dprint.json` の `url@sha256`                                                                     |
+| workflow の `uses:`             | commit SHA (版はコメントで併記)                                                                           |
+| CI の mise 本体                 | mise-action の `version` と reusable workflow の `mise-version` (`# renovate: depName=jdx/mise` を付ける) |
 
 CLI の更新 PR は `mise.lock` も、dprint の plugin の更新 PR は checksum も一緒に更新します。ツールを手で足したり版を上げたりするときは、`mise latest <tool>` で公開から 7 日たった最新版を調べて `[tools]` に書き (mise は `mise.toml` に書いた版の公開日を検査しないため。公開日を取れないツールの版は絞り込まれないので、配布元で公開日を確かめる)、`mise lock` で `mise.lock` を追従させて同じ commit に含めます。`mise.lock` が古いと、手元と CI の `mise install` が失敗します。
 CI もローカルも同じ `mise.lock` からツールを解決するので、CI の検査をローカルで再現できます。
@@ -139,15 +141,15 @@ build / test のあるリポジトリでは、それらを実行する `verify` 
 
 `.github/renovate.json` が参照する [dope-corp/.github の preset](https://github.com/dope-corp/.github/blob/main/renovate-preset.json) の設定で [Renovate](https://docs.renovatebot.com/) が、毎週月曜 9 時前 (Asia/Tokyo) の時間帯に、更新があれば PR を作ります。版の更新は、公開から 7 日たってから PR になります (pin、脆弱性の alert による更新、`mise.toml` の `[plugins]` の commit、dope-corp/.github の更新を除く)。lock file を作り直す `lockFileMaintenance` は、Renovate が版の公開日時を判定できないので、preset では無効です。パッケージマネージャ自身が 7 日の猶予を守る manager (npm の `.npmrc` の `min-release-age=7` 等) だけで、dope-corp/.github の README の例に従って有効にします。手元で mise が版を選ぶときは `mise.toml` の `minimum_release_age` が 7 日の猶予を守ります。PR のタイトルは Conventional Commits にします。
 
-| 更新                                                    | PR                                                   | merge                                                                        |
-| ------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------- |
-| minor / patch                                           | major 以外を `all non-major dependencies` にまとめる | PR の更新が minor / patch だけなら、CI が通れば Renovate が自動で merge する |
-| pin / digest (同じタグのまま SHA だけ変わる等)          | 同上                                                 | 人手 (この更新が入った PR は自動で merge しない)                             |
-| Node.js の minor / patch (`mise.toml`・`.node-version`) | Node.js の更新だけを 1 つにまとめる                  | CI が通れば自動で merge する                                                 |
-| lock file の作り直し (`lockFileMaintenance`)            | 単独 (有効にした manager だけ)                       | CI が通れば自動で merge する                                                 |
-| `mise.toml` の `[plugins]` の commit                    | 単独 (Dependency Dashboard で承認してから PR になる) | 人手 (plugin の差分を読んでから merge する)                                  |
-| 脆弱性の alert による更新                               | 依存ごと (月曜の時間帯と公開から 7 日を待たない)     | 人手                                                                         |
-| major                                                   | 原則として依存ごと                                   | 人手でレビューする                                                           |
+| 更新                                                                                | PR                                                   | merge                                                                        |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------- |
+| minor / patch                                                                       | major 以外を `all non-major dependencies` にまとめる | PR の更新が minor / patch だけなら、CI が通れば Renovate が自動で merge する |
+| pin / digest (同じタグのまま SHA だけ変わる等)                                      | 同上                                                 | 人手 (この更新が入った PR は自動で merge しない)                             |
+| Node.js の minor / patch (`mise.toml`・`.node-version`・hook の `language_version`) | Node.js の更新だけを 1 つにまとめる                  | CI が通れば自動で merge する                                                 |
+| lock file の作り直し (`lockFileMaintenance`)                                        | 単独 (有効にした manager だけ)                       | CI が通れば自動で merge する                                                 |
+| `mise.toml` の `[plugins]` の commit                                                | 単独 (Dependency Dashboard で承認してから PR になる) | 人手 (plugin の差分を読んでから merge する)                                  |
+| 脆弱性の alert による更新                                                           | 依存ごと (月曜の時間帯と公開から 7 日を待たない)     | 人手                                                                         |
+| major                                                                               | 原則として依存ごと                                   | 人手でレビューする                                                           |
 
 リポジトリ固有の設定 (特定の依存の除外や group 等) は、`.github/renovate.json` の `extends` の後に足します。dope-corp/.github の新しい版は、Renovate が `extends` の tag と workflow の参照を更新する PR を作ります。
 
@@ -198,13 +200,14 @@ private リポジトリで main への直接の push も検査したいときは
 
 organization で設定済みのもの (リポジトリごとの作業は不要) です。
 
-| 設定           | 内容                                                                                                                                                                                                    |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Actions の許可 | GitHub 公式・verified creator と `jdx/mise-action@*`・`anthropics/claude-code-action@*` だけ。外部の action の SHA pin が必須                                                                           |
-| Actions の PR  | `GITHUB_TOKEN` による PR の作成・承認を禁止 (workflow で PR を作る設計にしない)                                                                                                                         |
-| GitHub App     | Renovate と Claude を全リポジトリにインストール済み                                                                                                                                                     |
-| issue types    | Bug / Feature / Task (dope-corp/.github の issue form の `type:` で付ける)                                                                                                                              |
-| 既定の雛形     | dope-corp/.github の issue・PR の雛形と `SECURITY.md` が、自前のファイルを持たないリポジトリに表示される。リポジトリ固有の issue の雛形を置くと、organization の既定の issue の雛形は一切使われなくなる |
+| 設定              | 内容                                                                                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Actions の許可    | GitHub 公式・verified creator と `jdx/mise-action@*`・`anthropics/claude-code-action@*` だけ。外部の action の SHA pin が必須                                                                           |
+| Actions の PR     | `GITHUB_TOKEN` による PR の作成・承認を禁止 (workflow で PR を作る設計にしない)                                                                                                                         |
+| GitHub App        | Renovate (Dependabot alerts の読み取り権限を含む) と Claude を全リポジトリにインストール済み                                                                                                            |
+| Dependabot alerts | 新しいリポジトリでは organization の既定の code security configuration で Dependency graph と Dependabot alerts が有効になる。Renovate の脆弱性の alert による更新は、この alert から作られる           |
+| issue types       | Bug / Feature / Task (dope-corp/.github の issue form の `type:` で付ける)                                                                                                                              |
+| 既定の雛形        | dope-corp/.github の issue・PR の雛形と `SECURITY.md` が、自前のファイルを持たないリポジトリに表示される。リポジトリ固有の issue の雛形を置くと、organization の既定の issue の雛形は一切使われなくなる |
 
 ### merge 方式 (共通)
 
