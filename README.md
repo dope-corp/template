@@ -25,7 +25,7 @@ flowchart LR
     pr[pull request] --> ci["ci.yaml<br/>prek: mise run pre-commit<br/>+ online の検査<br/>gitleaks: 全履歴"]
     pr --> title["pr-title.yaml<br/>PR タイトルを commitlint で検査"]
     shared["dope-corp/.github<br/>reusable workflow・Renovate preset"] -. 版を固定して参照 .-> ci & title & sweep
-    renovate["Renovate<br/>(毎週月曜)"] -- 更新の PR --> pr
+    renovate["Renovate<br/>(毎週日曜 9 時〜月曜 9 時)"] -- 更新の PR --> pr
     sweep["claude-sweep.yaml<br/>(毎週月曜)"] -- 指摘 --> issue[issue]
     mention["@claude のメンション"] --> claude[claude.yaml]
 ```
@@ -139,7 +139,7 @@ build / test のあるリポジトリでは、それらを実行する `verify` 
 
 ## 依存の更新 (Renovate)
 
-`.github/renovate.json` が参照する [dope-corp/.github の preset](https://github.com/dope-corp/.github/blob/main/renovate-preset.json) の設定で [Renovate](https://docs.renovatebot.com/) が、毎週月曜 9 時前 (Asia/Tokyo) の時間帯に、更新があれば PR を作ります。版の更新は、公開から 7 日たってから PR になります (pin、脆弱性の alert による更新、`mise.toml` の `[plugins]` の commit、dope-corp/.github の更新を除く)。lock file を作り直す `lockFileMaintenance` は、Renovate が版の公開日時を判定できないので、preset では無効です。パッケージマネージャ自身が 7 日の猶予を守る manager (npm の `.npmrc` の `min-release-age=7` 等) だけで、dope-corp/.github の README の例に従って有効にします。手元で mise が版を選ぶときは `mise.toml` の `minimum_release_age` が 7 日の猶予を守ります。PR のタイトルは Conventional Commits にします。
+`.github/renovate.json` が参照する [dope-corp/.github の preset](https://github.com/dope-corp/.github/blob/main/renovate-preset.json) の設定で [Renovate](https://docs.renovatebot.com/) が、毎週日曜 9 時から月曜 9 時まで (Asia/Tokyo) の時間帯に、更新があれば PR を作ります。版の更新は、公開から 7 日たってから PR になります (pin、脆弱性の alert による更新、`mise.toml` の `[plugins]` の commit、dope-corp/.github の更新を除く)。lock file を作り直す `lockFileMaintenance` は、Renovate が版の公開日時を判定できないので、preset では無効です。パッケージマネージャ自身が 7 日の猶予を守る manager (npm の `.npmrc` の `min-release-age=7` 等) だけで、dope-corp/.github の README の例に従って有効にします。手元で mise が版を選ぶときは `mise.toml` の `minimum_release_age` が 7 日の猶予を守ります。PR のタイトルは Conventional Commits にします。
 
 | 更新                                                                                | PR                                                   | merge                                                                        |
 | ----------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------- |
@@ -148,7 +148,7 @@ build / test のあるリポジトリでは、それらを実行する `verify` 
 | Node.js の minor / patch (`mise.toml`・`.node-version`・hook の `language_version`) | Node.js の更新だけを 1 つにまとめる                  | CI が通れば自動で merge する                                                 |
 | lock file の作り直し (`lockFileMaintenance`)                                        | 単独 (有効にした manager だけ)                       | CI が通れば自動で merge する                                                 |
 | `mise.toml` の `[plugins]` の commit                                                | 単独 (Dependency Dashboard で承認してから PR になる) | 人手 (plugin の差分を読んでから merge する)                                  |
-| 脆弱性の alert による更新                                                           | 依存ごと (月曜の時間帯と公開から 7 日を待たない)     | 人手                                                                         |
+| 脆弱性の alert による更新                                                           | 依存ごと (時間帯と公開から 7 日を待たない)           | 人手                                                                         |
 | major                                                                               | 原則として依存ごと                                   | 人手でレビューする                                                           |
 
 リポジトリ固有の設定 (特定の依存の除外や group 等) は、`.github/renovate.json` の `extends` の後に足します。dope-corp/.github の新しい版は、Renovate が `extends` の tag と workflow の参照を更新する PR を作ります。

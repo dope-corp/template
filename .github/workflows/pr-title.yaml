@@ -19,7 +19,7 @@ jobs:
     name: pr-title
     permissions:
       contents: read
-    uses: dope-corp/.github/.github/workflows/reusable-pr-title.yaml@0a9e31ee0fd7f04764a53038f393a38f1685a337 # v2.2.1
+    uses: dope-corp/.github/.github/workflows/reusable-pr-title.yaml@a08b4b3261b8b80b690b7e1645899e4cd40f513d # v2.4.0
     with:
       # renovate: depName=jdx/mise
       mise-version: 2026.12.3
