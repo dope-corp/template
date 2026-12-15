@@ -108,8 +108,8 @@ hook は `.pre-commit-config.yaml` で定義します。git hook の種類 (`def
 - (*2) hook は commit を GitHub API に依存させないよう offline で動き、impostor commit・既知の脆弱性のある action 等の online の検査は CI だけで行います。手元で CI と同じ範囲を検査するには、`gh` で認証した状態で次を実行します。
 
   ```sh
-  ZIZMOR_GITHUB_TOKEN="$(gh auth token)" mise exec -- zizmor --persona auditor --strict-collection .
-  GITHUB_TOKEN="$(gh auth token)" mise exec -- jactionlint --strict-exit --online=strict
+  ZIZMOR_GITHUB_TOKEN="$(gh auth token)" mise exec zizmor -- zizmor --persona auditor --strict-collection .
+  GITHUB_TOKEN="$(gh auth token)" mise exec jactionlint shellcheck -- jactionlint --strict-exit --online=strict --shellcheck shellcheck
   ```
 
 jactionlint は `.github/jactionlint.yaml` の列挙と食い違う workflow を失敗にします。次を変えたら列挙も揃えます。
