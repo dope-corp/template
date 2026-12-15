@@ -76,7 +76,7 @@ main を checkout したままの `git commit` は hook が止めるので、作
 | CLI (prek・dprint・gitleaks 等) | `mise.toml` の `[tools]` に exact version、`mise.lock` にプラットフォームごとの URL と checksum           |
 | commitlint とその設定パッケージ | `.pre-commit-config.yaml` の `additional_dependencies`                                                    |
 | commitlint を動かす Node.js     | `.pre-commit-config.yaml` の `language_version` (`# renovate: depName=node` を付ける)                     |
-| pre-commit の hook              | `mise.toml` の `prek` (hook は prek に組み込まれた `builtin` と、リポジトリ内の `local` だけを使う)       |
+| prek の `builtin` の hook       | `mise.toml` の `prek`                                                                                     |
 | dprint の plugin                | `.config/dprint.json` の `url@sha256`                                                                     |
 | workflow の `uses:`             | commit SHA (版はコメントで併記)                                                                           |
 | CI の mise 本体                 | mise-action の `version` と reusable workflow の `mise-version` (`# renovate: depName=jdx/mise` を付ける) |
@@ -135,7 +135,7 @@ jactionlint は `.github/jactionlint.yaml` の列挙と食い違う workflow を
 build / test のあるリポジトリでは、それらを実行する `verify` job を足します。参照実装は [dope-corp/web-app の ci.yaml](https://github.com/dope-corp/web-app/blob/main/.github/workflows/ci.yaml) です。
 
 - public リポジトリでは、ruleset の required checks と `.github/jactionlint.yaml` の `required-checks` にも足します。workflow の `on.pull_request.paths` は使いません。paths に当たらない PR では workflow が起動せず、required check が報告されないので merge できなくなるためです。
-- private リポジトリでは ruleset の required checks が効かないので、`verify` を `ci.yaml` と別の workflow (web-app では `ci.yaml` を `verify` だけにし、`prek` と gitleaks を `prek.yaml`・`gitleaks.yaml` に分けている) に置き、その workflow の `on.pull_request.paths` に build / test の入力 (ソース・依存の lock file・`mise.toml`・`mise.lock`・その workflow のファイル) を並べて、結果の変わらない PR (README だけの変更等) では走らせません。`paths` は workflow 全体の起動条件なので、`ci.yaml` に `verify` を入れたまま付けると、README だけの PR では同じ workflow の `prek` と `gitleaks` も走らなくなります。
+- Free plan の private リポジトリでは ruleset の required checks が効かないので、`verify` を置く workflow の `on.pull_request.paths` に build / test の入力 (ソース・依存の lock file・`mise.toml`・`mise.lock`・その workflow のファイル) を並べ、結果の変わらない PR (README だけの変更等) では走らせません。`paths` は workflow 全体の起動条件なので、`verify` は `prek`・`gitleaks` と別の workflow に置きます。同じ workflow に置くと、README だけの PR では `prek` と `gitleaks` も走りません。
 
 ## 依存の更新 (Renovate)
 
