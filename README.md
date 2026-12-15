@@ -8,21 +8,21 @@ CI の一部・Claude の週次レビュー・Renovate の設定は、[dope-corp
 
 ## 含まれるもの
 
-| 用途            | ファイル                                                                                           | 内容                                                                                                                  |
-| --------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| ツールとタスク  | `mise.toml` / `mise.lock`                                                                          | ツールの版の固定と `mise run` のタスク                                                                                |
-| commit 時の検査 | `.pre-commit-config.yaml` / `.config/commitlint.config.mjs` / `.config/dprint.json` / `typos.toml` | 整形・lint・secret スキャン・commit message の検査                                                                    |
-| CI              | `.github/workflows/ci.yaml` / `pr-title.yaml` / `.github/jactionlint.yaml`                         | PR ごとに commit 時の検査 (commit message を除く)・全履歴の secret スキャン・PR タイトルの検査を実行する              |
-| Claude Code     | `.github/workflows/claude.yaml` / `claude-sweep.yaml`                                              | `@claude` のメンションへの応答と、週次の差分レビュー                                                                  |
-| 依存の更新      | `.github/renovate.json`                                                                            | dope-corp/.github の Renovate preset を参照する。Renovate が週次で更新の PR を作り、minor / patch は自動で merge する |
-| secret          | `fnox.toml`                                                                                        | secret を環境変数としてコマンドに渡す [fnox](https://fnox.jdx.dev/) の設定                                            |
-| GitHub          | `.github/CODEOWNERS`                                                                               | reviewer                                                                                                              |
-| エディタと git  | `.editorconfig` / `.gitattributes` / `.gitignore`                                                  | UTF-8・LF・2 スペースに揃える。`.gitignore` はホワイトリスト方式                                                      |
+| 用途            | ファイル                                                                                           | 内容                                                                                                                                |
+| --------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| ツールとタスク  | `mise.toml` / `mise.lock`                                                                          | ツールの版の固定と `mise run` のタスク                                                                                              |
+| commit 時の検査 | `.pre-commit-config.yaml` / `.config/commitlint.config.mjs` / `.config/dprint.json` / `typos.toml` | 整形・lint・secret スキャン・commit message の検査                                                                                  |
+| CI              | `.github/workflows/ci.yaml` / `pr-title.yaml` / `.github/jactionlint.yaml`                         | PR ごとに commit 時の検査 (commit message を除く)・workflow の online の検査・全履歴の secret スキャン・PR タイトルの検査を実行する |
+| Claude Code     | `.github/workflows/claude.yaml` / `claude-sweep.yaml`                                              | `@claude` のメンションへの応答と、週次の差分レビュー                                                                                |
+| 依存の更新      | `.github/renovate.json`                                                                            | dope-corp/.github の Renovate preset を参照する。Renovate が週次で更新の PR を作り、minor / patch は自動で merge する               |
+| secret          | `fnox.toml`                                                                                        | secret を環境変数としてコマンドに渡す [fnox](https://fnox.jdx.dev/) の設定                                                          |
+| GitHub          | `.github/CODEOWNERS`                                                                               | reviewer                                                                                                                            |
+| エディタと git  | `.editorconfig` / `.gitattributes` / `.gitignore`                                                  | UTF-8・LF・2 スペースに揃える。`.gitignore` はホワイトリスト方式                                                                    |
 
 ```mermaid
 flowchart LR
     commit[git commit] --> hooks["git hook<br/>整形・lint・secret スキャン<br/>commit message"]
-    pr[pull request] --> ci["ci.yaml<br/>prek: mise run pre-commit<br/>+ online の検査<br/>gitleaks: 全履歴"]
+    pr[pull request] --> ci["ci.yaml<br/>prek: mise run pre-commit<br/>actions-lint: workflow の online の検査<br/>gitleaks: 全履歴"]
     pr --> title["pr-title.yaml<br/>PR タイトルを commitlint で検査"]
     shared["dope-corp/.github<br/>reusable workflow・Renovate preset"] -. 版を固定して参照 .-> ci & title & sweep
     renovate["Renovate<br/>(毎週日曜 9 時〜月曜 9 時)"] -- 更新の PR --> pr
@@ -124,11 +124,12 @@ jactionlint は `.github/jactionlint.yaml` の列挙と食い違う workflow を
 
 `.github/workflows/ci.yaml` と `pr-title.yaml` は、pull request で次の job を並列に実行します。main は PR 経由で変更するので、main への push では実行しません。job の `name` が required status check の名前になり、dope-corp/.github の reusable workflow を呼ぶ job は `<呼び出し側の job の name> / <本体の job の name>` になります。
 
-| job                   | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `prek`                | `mise run pre-commit` で全ファイルに commit 時の hook (commit message と `no-commit-to-branch` を除く) を実行し、zizmor と jactionlint を online の検査込みで実行する                                                                                                                                                                                                                                                                                                                            |
-| `gitleaks / gitleaks` | コミット履歴全体の secret を検出する (`reusable-gitleaks.yaml`)                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `pr-title / pr-title` | PR タイトルと、squash merge で付く ` (#<番号>)` を足したタイトルを、commitlint の hook が入れた commitlint と `.config/commitlint.config.mjs` の規則で検査する (`reusable-pr-title.yaml`)。squash merge の commit title は PR タイトルになるので、タイトルを変えたときも検査し直す。直すときは merge の画面ではなく PR タイトルを直す。手元の commit では検査から外す `Merge branch ...`・`Revert "..."` 等も検査するので、GitHub の Revert ボタンで作った PR は `revert: <元のタイトル>` に直す |
+| job                                                   | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `prek`                                                | `mise run pre-commit` で全ファイルに commit 時の hook (commit message と `no-commit-to-branch` を除く) を実行する                                                                                                                                                                                                                                                                                                                                                                                |
+| `actions-lint / zizmor`・`actions-lint / jactionlint` | zizmor と jactionlint を online の検査込みで実行する (`reusable-actions-lint.yaml`)                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `gitleaks / gitleaks`                                 | コミット履歴全体の secret を検出する (`reusable-gitleaks.yaml`)                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `pr-title / pr-title`                                 | PR タイトルと、squash merge で付く ` (#<番号>)` を足したタイトルを、commitlint の hook が入れた commitlint と `.config/commitlint.config.mjs` の規則で検査する (`reusable-pr-title.yaml`)。squash merge の commit title は PR タイトルになるので、タイトルを変えたときも検査し直す。直すときは merge の画面ではなく PR タイトルを直す。手元の commit では検査から外す `Merge branch ...`・`Revert "..."` 等も検査するので、GitHub の Revert ボタンで作った PR は `revert: <元のタイトル>` に直す |
 
 手元で `gitleaks / gitleaks` job と同じ検査をするには `mise exec -- gitleaks git --redact -v .` を実行します。
 
@@ -258,6 +259,8 @@ gh api -X POST "repos/$REPO/rulesets" --input - <<'JSON'
       "strict_required_status_checks_policy": false,
       "required_status_checks": [
         {"context": "prek", "integration_id": 15368},
+        {"context": "actions-lint / zizmor", "integration_id": 15368},
+        {"context": "actions-lint / jactionlint", "integration_id": 15368},
         {"context": "gitleaks / gitleaks", "integration_id": 15368},
         {"context": "pr-title / pr-title", "integration_id": 15368}
       ]
@@ -316,6 +319,6 @@ README.md のタスク一覧を mise.toml から生成し直す
 
 - **Usage:** `pre-commit`
 
-全ファイルに pre-commit の hook を実行する (CI の prek job のうち online の検査を除く部分)
+全ファイルに pre-commit の hook を実行する (CI の prek job と同じ検査)
 <!-- /mise-tasks -->
 <!-- dprint-ignore-end -->

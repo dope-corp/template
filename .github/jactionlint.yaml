@@ -25,6 +25,10 @@ config-secrets:
 required-checks:
   - name: prek
     branches: [main]
+  - name: actions-lint / zizmor
+    branches: [main]
+  - name: actions-lint / jactionlint
+    branches: [main]
   - name: gitleaks / gitleaks
     branches: [main]
   - name: pr-title / pr-title
