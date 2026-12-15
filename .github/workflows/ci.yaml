@@ -61,7 +61,7 @@ jobs:
     if: ${{ github.event.action != 'closed' }}
     permissions:
       contents: read
-    uses: dope-corp/.github/.github/workflows/reusable-gitleaks.yaml@8b26cfd78843f5d7c4620fcb47b7699af5c780c0 # v2.4.1
+    uses: dope-corp/.github/.github/workflows/reusable-gitleaks.yaml@6da41574f061788e4afb08351a421be93350d3cc # v2.6.1
     with:
       # renovate: depName=jdx/mise
       mise-version: 2026.12.4
