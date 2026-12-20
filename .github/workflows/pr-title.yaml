@@ -29,7 +29,7 @@ jobs:
     if: ${{ github.event.action != 'closed' }}
     permissions:
       contents: read
-    uses: dope-corp/.github/.github/workflows/reusable-pr-title.yaml@6da41574f061788e4afb08351a421be93350d3cc # v2.6.1
+    uses: dope-corp/.github/.github/workflows/reusable-pr-title.yaml@9a4dd40271fba3a8618af47c98e0dd8b5341d898 # v2.7.0
     with:
       # renovate: depName=jdx/mise
-      mise-version: 2026.12.4
+      mise-version: 2026.12.7
