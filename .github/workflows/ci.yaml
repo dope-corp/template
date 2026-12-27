@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 # job の name は required status check の名前になる (reusable workflow を呼ぶ job は "<この job の name> / <本体の job の name>")。
-# 変えるときは ruleset と .github/jactionlint.yaml の required-checks も揃える
+# 変えるときは ruleset と .github/arbitre.yaml の required-checks も揃える
 jobs:
   prek:
     name: prek
@@ -40,12 +40,12 @@ jobs:
       - name: Run prek
         run: mise run pre-commit
 
-  # hook の zizmor・jactionlint は commit を GitHub API に依存させないよう offline で動くので、online の検査はここで行う
+  # hook の zizmor・arbitre は commit を GitHub API に依存させないよう offline で動くので、online の検査はここで行う
   actions-lint:
     name: actions-lint
     permissions:
       contents: read
-    uses: dope-corp/.github/.github/workflows/reusable-actions-lint.yaml@7744e42b15c180d959bc38faccb56eefd236bfc2 # v2.7.1
+    uses: dope-corp/.github/.github/workflows/reusable-actions-lint.yaml@ba9a1dfa0299111c6e45b4975509a3a8d778e09f # v3.0.0
     with:
       # renovate: depName=jdx/mise
       mise-version: 2026.12.14
@@ -54,7 +54,7 @@ jobs:
     name: gitleaks
     permissions:
       contents: read
-    uses: dope-corp/.github/.github/workflows/reusable-gitleaks.yaml@7744e42b15c180d959bc38faccb56eefd236bfc2 # v2.7.1
+    uses: dope-corp/.github/.github/workflows/reusable-gitleaks.yaml@ba9a1dfa0299111c6e45b4975509a3a8d778e09f # v3.0.0
     with:
       # renovate: depName=jdx/mise
       mise-version: 2026.12.14
