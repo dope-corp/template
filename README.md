@@ -37,7 +37,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     create[テンプレートから作成] --> edit[固有の値を書き換える] --> common[merge 方式を設定する] --> vis{公開範囲}
-    vis -- public --> pub[ruleset・secret scanning・<br/>LICENSE を設定する]
+    vis -- public --> pub[ruleset・secret scanning<br/>を設定する]
     vis -- private --> priv[Claude Code の secret を<br/>リポジトリに設定する]
     pub & priv --> setup[clone して<br/>mise install]
 ```
@@ -47,6 +47,7 @@ flowchart LR
    | ファイル                                            | 書き換える内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
    | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
    | `README.md`                                         | 本文と CI badge の URL (`dope-corp/template`)。末尾の「タスク」節にある 4 行の HTML コメント (`mise-tasks` と `dprint-ignore` の開始と終了) は、タスクの一覧を書き込んで整形から外す位置なので残す                                                                                                                                                                                                                                                                                                                                                                                                                     |
+   | `LICENSE`                                           | public では、AGPL-3.0-only のまま使うか、別のライセンスの本文に差し替える (無いと利用の条件が示されず、第三者はコードを利用できない)。private では、ファイルと `.gitignore` の `!/LICENSE` を消す。どちらも README の「ライセンス」節を合わせる                                                                                                                                                                                                                                                                                                                                                                        |
    | `.github/CODEOWNERS`                                | reviewer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
    | `.github/workflows/*.yaml` / `.github/arbitre.yaml` | self-hosted runner を使うときだけ、`runs-on`、dope-corp/.github の workflow を呼ぶ job の `with` の `runs-on`、`self-hosted-runner`。`runs-on` は `self-hosted` (`with` では `'"self-hosted"'`) だけにし、OS のラベルはその OS が要る job (Xcode を使う job の `macOS` 等) にだけ付ける。ラベルを足すと、Linux と macOS のどちらの runner でも動く job が、そのラベルを持つ runner の空きを待つことになる。信頼できる runner に限り、job に理由を添えて `# zizmor: ignore[self-hosted-runner]` を付ける。使ってよい条件は [dope-corp/.github の README](https://github.com/dope-corp/.github#reusable-workflow) にある |
 
@@ -193,7 +194,7 @@ dope-corp は GitHub の Free plan なので、private リポジトリでは使�
 | merge 方式 (squash のみ・commit title は PR タイトル・merge 後にブランチを削除・wiki 無効) | リポジトリごとに設定する | リポジトリごとに設定する                                           |
 | ruleset (main: PR 必須・CI 必須・squash のみ・force push と削除の禁止・linear history)     | リポジトリごとに設定する | 使えない。PR 経由で変更し、CI を確かめて merge する運用で守る      |
 | secret scanning・push protection                                                           | リポジトリごとに設定する | 使えない。hook と CI の gitleaks で検出する                        |
-| private vulnerability reporting と LICENSE                                                 | リポジトリごとに設定する | 不要 (外部の人がコードを見ない)                                    |
+| private vulnerability reporting                                                            | リポジトリごとに設定する | 不要 (外部の人がコードを見ない)                                    |
 | organization secret (`CLAUDE_CODE_OAUTH_TOKEN`)                                            | 設定済み                 | 使えない。リポジトリの secret にする ([Claude Code](#claude-code)) |
 | CODEOWNERS による reviewer の自動割当                                                      | 働く                     | 働かない                                                           |
 
@@ -228,7 +229,7 @@ gh api -X PATCH "repos/$REPO" --input - <<'JSON'
 JSON
 ```
 
-### ruleset・secret scanning・LICENSE (public のみ)
+### ruleset・secret scanning (public のみ)
 
 required checks は「[CI](#ci)」の job の `name` に合わせます。`verify` job を足したら `{"context": "verify", "integration_id": 15368}` も足します。
 
@@ -282,8 +283,6 @@ JSON
 gh api -X PUT "repos/$REPO/private-vulnerability-reporting"
 ```
 
-public リポジトリには LICENSE を置き、`.gitignore` に `!/LICENSE` を足します。LICENSE が無いと利用の条件が示されず、第三者はコードを利用できません。
-
 ## template との同期
 
 テンプレートのファイルは作成時に写されるだけで、後からテンプレートに入った変更は届きません (dope-corp/.github が配る reusable workflow の本体・Renovate preset・雛形は、Renovate の更新 PR と organization の既定で届きます)。それ以外の変更は、[dope-corp/template](https://github.com/dope-corp/template) の commit を見て手で取り込みます。
@@ -302,6 +301,12 @@ public リポジトリには LICENSE を置き、`.gitignore` に `!/LICENSE` �
 | 版の更新             | Renovate が公開から 7 日たった版へ、`mise.toml`・`mise.lock`・`.node-version` を同じ PR で更新する                                                                                                                                                                                                                                                                                                                                                                   |
 | npm の lock file     | `.npmrc` に `min-release-age=7` を書いて `.gitignore` に `!/.npmrc` を足し、npm 自身に 7 日の猶予を守らせる (npm 11.10 以上で効く)。lock file maintenance を使うときは [dope-corp/.github](https://github.com/dope-corp/.github) の README の Renovate preset の例に従う                                                                                                                                                                                             |
 | hook と `verify` job | eslint・typecheck 等の hook と `verify` job は [dope-corp/web-app](https://github.com/dope-corp/web-app) を参照実装にする                                                                                                                                                                                                                                                                                                                                            |
+
+## ライセンス
+
+Copyright (C) 2026 Mizuki Sango (msageha)
+
+[AGPL-3.0-only](LICENSE) で公開しています。配布するときは、著作権表示を残し、受け取る人にソースコードを同じライセンスで提供する必要があります。改変版をネットワーク越しに使わせるときも、使う人にソースコードを同じように提供する必要があります。
 
 ## タスク
 
