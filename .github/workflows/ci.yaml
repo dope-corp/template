@@ -45,7 +45,7 @@ jobs:
     name: actions-lint
     permissions:
       contents: read
-    uses: dope-corp/.github/.github/workflows/reusable-actions-lint.yaml@9a4dd40271fba3a8618af47c98e0dd8b5341d898 # v2.7.0
+    uses: dope-corp/.github/.github/workflows/reusable-actions-lint.yaml@7744e42b15c180d959bc38faccb56eefd236bfc2 # v2.7.1
     with:
       # renovate: depName=jdx/mise
       mise-version: 2026.12.14
@@ -54,7 +54,7 @@ jobs:
     name: gitleaks
     permissions:
       contents: read
-    uses: dope-corp/.github/.github/workflows/reusable-gitleaks.yaml@9a4dd40271fba3a8618af47c98e0dd8b5341d898 # v2.7.0
+    uses: dope-corp/.github/.github/workflows/reusable-gitleaks.yaml@7744e42b15c180d959bc38faccb56eefd236bfc2 # v2.7.1
     with:
       # renovate: depName=jdx/mise
       mise-version: 2026.12.14
