@@ -1,4 +1,4 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>dope-corp/.github:renovate-preset#v2.7.0"]
+  "extends": ["github>dope-corp/.github:renovate-preset#v3.0.0"]
 }
