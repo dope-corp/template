@@ -32,4 +32,4 @@ jobs:
     uses: dope-corp/.github/.github/workflows/reusable-pr-title.yaml@ba9a1dfa0299111c6e45b4975509a3a8d778e09f # v3.0.0
     with:
       # renovate: depName=jdx/mise
-      mise-version: 2026.12.7
+      mise-version: 2026.12.14
