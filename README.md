@@ -164,7 +164,7 @@ merge は Renovate 自身が全 status check の成功を確かめてから行�
 | `claude.yaml`       | OWNER / MEMBER が `@claude` を含む新規 issue (タイトルか本文)・コメント・PR レビューを書いたとき (書き込み権限は action が確かめる) | dope-corp/.github の `reusable-claude.yaml` を呼ぶ。[claude-code-action](https://github.com/anthropics/claude-code-action) が依頼に応じて回答・commit する                                                                                                                                                    |
 | `claude-sweep.yaml` | 毎週月曜 9 時 (Asia/Tokyo)、`workflow_dispatch` (default branch のときだけレビューする)                                             | dope-corp/.github の `reusable-claude-sweep.yaml` を呼ぶ。前回成功した run の commit から HEAD までの差分を correctness / security / simplification の観点でレビューし、新しい指摘を `claude-sweep` label の issue にする。修正の PR は作らない。Claude が使えるのは差分と issue の読み書きに要るコマンドだけ |
 
-`claude.yaml` は PR の head を checkout して動き、sandbox ではありません。外部の人の PR では、コードを確かめてから呼びます。
+`claude.yaml` は、リポジトリに書き込める権限と secret を持って動きます。ほかの人が書いた本文やコメントも Claude が読み、その中の指示に従うおそれがあるので、内容を確かめてから呼びます。fork の PR では動きません (`claude-code-action` の既定)。
 
 claude-sweep の動きです。
 
