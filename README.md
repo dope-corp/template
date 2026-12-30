@@ -4,7 +4,7 @@
 
 dope-corp の新規リポジトリ用のテンプレートです。commit 時の検査・CI・依存の自動更新・Claude Code の設定が揃った状態でリポジトリを始められます。
 
-CI の一部・Claude の週次レビュー・Renovate の設定は、[dope-corp/.github](https://github.com/dope-corp/.github) の共通設定を版を固定して参照します。共通設定の新しい版は、Renovate の更新 PR で取り込まれます。issue・PR の雛形と `SECURITY.md` も、dope-corp/.github が organization の既定として配ります。
+CI の一部・Claude Code の workflow・Renovate の設定は、[dope-corp/.github](https://github.com/dope-corp/.github) の共通設定を版を固定して参照します。共通設定の新しい版は、Renovate の更新 PR で取り込まれます。issue・PR の雛形と `SECURITY.md` も、dope-corp/.github が organization の既定として配ります。
 
 ## 含まれるもの
 
@@ -159,10 +159,10 @@ merge は Renovate 自身が全 status check の成功を確かめてから行�
 
 ## Claude Code
 
-| workflow            | 起動                                                                                                                                | 動作                                                                                                                                                                                                                                                                                                          |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `claude.yaml`       | OWNER / MEMBER が `@claude` を含む新規 issue (タイトルか本文)・コメント・PR レビューを書いたとき (書き込み権限は action が確かめる) | dope-corp/.github の `reusable-claude.yaml` を呼ぶ。[claude-code-action](https://github.com/anthropics/claude-code-action) が依頼に応じて回答・commit する                                                                                                                                                    |
-| `claude-sweep.yaml` | 毎週月曜 9 時 (Asia/Tokyo)、`workflow_dispatch` (default branch のときだけレビューする)                                             | dope-corp/.github の `reusable-claude-sweep.yaml` を呼ぶ。前回成功した run の commit から HEAD までの差分を correctness / security / simplification の観点でレビューし、新しい指摘を `claude-sweep` label の issue にする。修正の PR は作らない。Claude が使えるのは差分と issue の読み書きに要るコマンドだけ |
+| workflow            | 起動                                                                                                                                | 動作                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `claude.yaml`       | OWNER / MEMBER が `@claude` を含む新規 issue (タイトルか本文)・コメント・PR レビューを書いたとき (書き込み権限は action が確かめる) | dope-corp/.github の `reusable-claude.yaml` を呼ぶ。[claude-code-action](https://github.com/anthropics/claude-code-action) が依頼に応じて回答・commit する                                                                                                                                                                                              |
+| `claude-sweep.yaml` | 毎週月曜 9 時 (Asia/Tokyo)、`workflow_dispatch` (default branch のときだけレビューする)                                             | dope-corp/.github の `reusable-claude-sweep.yaml` を呼ぶ。前回成功した run の commit から HEAD までの差分を correctness / security / simplification の観点でレビューし、新しい指摘を `claude-sweep` label の issue にする。修正の PR は作らない。Claude が使えるのはファイル・差分・issue を読む操作だけで、起票は Claude を動かさない後続の job が行う |
 
 `claude.yaml` は、リポジトリに書き込める権限と secret を持って動きます。ほかの人が書いた本文やコメントも Claude が読み、その中の指示に従うおそれがあるので、内容を確かめてから呼びます。fork の PR では動きません (`claude-code-action` の既定)。
 
